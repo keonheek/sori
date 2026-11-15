@@ -460,8 +460,10 @@ final class RecordingPanel {
     // Neutral is fainter than active (2026-11-15: "make the bar a bit more unseeable"). Only the
     // resting pill fades; while dictating the chip goes back to compactChipColor so the white
     // level bars stay legible on a light desktop.
-    private static let compactIdleChipColor = NSColor.black.withAlphaComponent(0.26).cgColor
-    private static let compactIdleLineAlpha: CGFloat = 0.32
+    // Second pass the same evening ("take it lower"): 0.26/0.32 -> 0.12/0.18, and the window
+    // shadow is dropped while neutral because it drew a visible outline ring around the pill.
+    private static let compactIdleChipColor = NSColor.black.withAlphaComponent(0.12).cgColor
+    private static let compactIdleLineAlpha: CGFloat = 0.18
     // Chip colour for whatever state the pill is in right now — used when a transient tint
     // (command mode, error flash) ends, so it can never leave an idle pill at active opacity.
     private var restingChipColor: CGColor {
@@ -570,7 +572,7 @@ final class RecordingPanel {
         let origin = Self.pinnedOrigin(on: screen, size: size)
         let win = NSPanel(contentRect: NSRect(origin: origin, size: size),
                            styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        win.isOpaque = false; win.backgroundColor = .clear; win.hasShadow = true
+        win.isOpaque = false; win.backgroundColor = .clear; win.hasShadow = false   // neutral: no shadow
         // See the classic panel for why .screenSaver rather than .statusBar (2026-07-28).
         win.level = .screenSaver
         win.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
@@ -719,6 +721,7 @@ final class RecordingPanel {
             self.compactLevelBars?.isHidden = true; self.compactLevelBars?.reset()
             self.compactIdleBar?.isHidden = false
             self.compactChip?.layer?.backgroundColor = Self.compactIdleChipColor
+            win.hasShadow = false
             self.layoutCompactPill(Self.compactIdlePill, animated: true)
             win.orderFrontRegardless()
         }
@@ -744,6 +747,7 @@ final class RecordingPanel {
             self.compactLockDot?.isHidden = !self.lockedNow
             self.compactIdleBar?.isHidden = true
             self.compactChip?.layer?.backgroundColor = Self.compactChipColor
+            win.hasShadow = true
             self.compactLevelBars?.isHidden = false; self.compactLevelBars?.reset()
             self.layoutCompactPill(Self.compactSize, animated: true)   // grows on dictation
             win.orderFrontRegardless()
