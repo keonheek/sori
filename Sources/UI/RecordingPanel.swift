@@ -287,7 +287,7 @@ final class RecordingPanel {
     func setCommandMode(_ on: Bool) {
         DispatchQueue.main.async {
             if self.style == "compact" {
-                self.compactChip?.layer?.backgroundColor = on ? NSColor.systemBlue.withAlphaComponent(0.7).cgColor : Self.compactChipColor
+                self.compactChip?.layer?.backgroundColor = on ? NSColor.systemBlue.withAlphaComponent(0.7).cgColor : self.restingChipColor
             } else if on {
                 self.setPartial("Command — say what to do with the selection")
             }
@@ -457,6 +457,16 @@ final class RecordingPanel {
     private var compactChip: NSView?
     private var compactLockDot: NSView?
     private static let compactChipColor = NSColor.black.withAlphaComponent(0.45).cgColor
+    // Neutral is fainter than active (2026-11-15: "make the bar a bit more unseeable"). Only the
+    // resting pill fades; while dictating the chip goes back to compactChipColor so the white
+    // level bars stay legible on a light desktop.
+    private static let compactIdleChipColor = NSColor.black.withAlphaComponent(0.26).cgColor
+    private static let compactIdleLineAlpha: CGFloat = 0.32
+    // Chip colour for whatever state the pill is in right now — used when a transient tint
+    // (command mode, error flash) ends, so it can never leave an idle pill at active opacity.
+    private var restingChipColor: CGColor {
+        compactIdleBar?.isHidden == false ? Self.compactIdleChipColor : Self.compactChipColor
+    }
     private var compactScreenFollowTimer: Timer?
     private var compactCurrentScreen: NSScreen?
     private var spaceObserver: Any?
@@ -581,7 +591,7 @@ final class RecordingPanel {
         chip.wantsLayer = true
         // 0.62 -> 0.45: he wanted the whole thing more see-through (2026-07-29). Still opaque
         // enough to keep the white bar legible on a light desktop, which is the chip's only job.
-        chip.layer?.backgroundColor = Self.compactChipColor
+        chip.layer?.backgroundColor = Self.compactIdleChipColor   // it comes up neutral
         chip.layer?.cornerRadius = size.height / 2
         content.addSubview(chip)
         // Hover: a faint pill fades in so it reads as "this is interactive/draggable."
@@ -607,7 +617,7 @@ final class RecordingPanel {
         // Idle: a very thin translucent line — visible enough to say "online", unobtrusive.
         let bar = NSView(frame: NSRect(x: 4, y: (size.height - 3) / 2, width: size.width - 8, height: 3))
         bar.wantsLayer = true
-        bar.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: 0.5).cgColor
+        bar.layer?.backgroundColor = NSColor(calibratedWhite: 1, alpha: Self.compactIdleLineAlpha).cgColor
         bar.layer?.cornerRadius = 1.5
         content.addSubview(bar)
         // Active: a monochrome equalizer that springs with live mic level — "recognizing audio".
@@ -708,6 +718,7 @@ final class RecordingPanel {
             self.compactLockDot?.isHidden = true
             self.compactLevelBars?.isHidden = true; self.compactLevelBars?.reset()
             self.compactIdleBar?.isHidden = false
+            self.compactChip?.layer?.backgroundColor = Self.compactIdleChipColor
             self.layoutCompactPill(Self.compactIdlePill, animated: true)
             win.orderFrontRegardless()
         }
@@ -732,6 +743,7 @@ final class RecordingPanel {
             self.compactLevelBars?.layer?.removeAnimation(forKey: "pulse"); self.compactLevelBars?.layer?.opacity = 1
             self.compactLockDot?.isHidden = !self.lockedNow
             self.compactIdleBar?.isHidden = true
+            self.compactChip?.layer?.backgroundColor = Self.compactChipColor
             self.compactLevelBars?.isHidden = false; self.compactLevelBars?.reset()
             self.layoutCompactPill(Self.compactSize, animated: true)   // grows on dictation
             win.orderFrontRegardless()
